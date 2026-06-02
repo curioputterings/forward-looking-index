@@ -6,10 +6,14 @@
 <title>Four-Pillar Foresight Index — Re-weightable Country Explorer</title>
 <style>
   :root{
-    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#283142;
-    --ink:#e6edf3; --muted:#8b98a9; --faint:#5b6675;
-    --p1:#6ea8fe; --p2:#5fd0a6; --p3:#e3a86b; --p4:#c692e8;
-    --accent:#6ea8fe; --warn:#e3a86b; --bad:#e06c75;
+    /* earthy, grounded palette — warm cream ground, terracotta + sage */
+    --bg:#f1e9da; --panel:#fbf6ec; --panel2:#efe4d1; --line:#ddcfb8;
+    --ink:#3c342a; --muted:#7c7059; --faint:#ab9b81;
+    --p1:#bf6a48;  /* terracotta   */
+    --p2:#849a6c;  /* sage         */
+    --p3:#c79a4d;  /* ochre / clay */
+    --p4:#8a7194;  /* dusty plum   */
+    --accent:#bf6a48; --warn:#bb893a; --bad:#b35139;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -24,7 +28,7 @@
   header .sub{color:var(--muted);font-size:14px;max-width:760px}
   .banner{
     margin:18px 0;padding:11px 14px;border-radius:9px;font-size:13px;
-    background:linear-gradient(90deg,rgba(110,168,254,.12),rgba(95,208,166,.08));
+    background:linear-gradient(90deg,rgba(191,106,72,.14),rgba(132,154,108,.14));
     border:1px solid var(--line);color:var(--ink);
   }
   .banner b{color:var(--accent)}
@@ -55,7 +59,7 @@
     border-radius:8px;padding:7px 11px;font-size:12.5px;cursor:pointer;
   }
   button:hover{border-color:var(--accent)}
-  button.primary{background:var(--accent);color:#06101f;border-color:var(--accent);font-weight:600}
+  button.primary{background:var(--accent);color:#fbf6ec;border-color:var(--accent);font-weight:600}
   .opt{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:10px}
   /* results */
   .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
@@ -73,7 +77,7 @@
   .rank{color:var(--faint);font-variant-numeric:tabular-nums;width:34px}
   .cname{font-weight:550}
   .scorecell{position:relative;min-width:150px}
-  .scorebar{position:absolute;left:10px;top:50%;transform:translateY(-50%);height:18px;border-radius:4px;background:linear-gradient(90deg,var(--p1),var(--p2));opacity:.22;z-index:0}
+  .scorebar{position:absolute;left:10px;top:50%;transform:translateY(-50%);height:18px;border-radius:4px;background:linear-gradient(90deg,var(--p1),var(--p2));opacity:.3;z-index:0}
   .scorenum{position:relative;z-index:1;font-weight:650;font-variant-numeric:tabular-nums}
   .pill-mini{display:inline-flex;gap:3px;align-items:center}
   .seg{height:7px;border-radius:2px;width:26px;display:inline-block;background:var(--line)}
