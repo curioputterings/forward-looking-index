@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Four-Pillar Foresight Index — Re-weightable Country Explorer</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#283142;
+    --ink:#e6edf3; --muted:#8b98a9; --faint:#5b6675;
+    --p1:#6ea8fe; --p2:#5fd0a6; --p3:#e3a86b; --p4:#c692e8;
+    --accent:#6ea8fe; --warn:#e3a86b; --bad:#e06c75;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent)}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 20px 80px}
+  header h1{font-size:26px;margin:0 0 4px;font-weight:650;letter-spacing:-.02em}
+  header .sub{color:var(--muted);font-size:14px;max-width:760px}
+  .banner{
+    margin:18px 0;padding:11px 14px;border-radius:9px;font-size:13px;
+    background:linear-gradient(90deg,rgba(110,168,254,.12),rgba(95,208,166,.08));
+    border:1px solid var(--line);color:var(--ink);
+  }
+  .banner b{color:var(--accent)}
+  .layout{display:grid;grid-template-columns:320px 1fr;gap:22px;margin-top:18px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+  /* controls */
+  .pillar{margin-bottom:18px}
+  .pillar-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pillar-name{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+  .dot{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+  .wval{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:34px;text-align:right}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px;cursor:pointer}
+  .pillar.p1 input[type=range]{accent-color:var(--p1)}
+  .pillar.p2 input[type=range]{accent-color:var(--p2)}
+  .pillar.p3 input[type=range]{accent-color:var(--p3)}
+  .pillar.p4 input[type=range]{accent-color:var(--p4)}
+  .inds{margin:6px 0 0 18px;padding:0;list-style:none}
+  .ind{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);padding:2px 0}
+  .ind label{display:flex;align-items:center;gap:7px;cursor:pointer;flex:1}
+  .ind input{accent-color:var(--accent);cursor:pointer}
+  .tag{font-size:10px;padding:1px 6px;border-radius:20px;border:1px solid var(--line);color:var(--faint)}
+  .tag.ctx{color:var(--warn);border-color:rgba(227,168,107,.4)}
+  .btnrow{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+  button{
+    background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:8px;padding:7px 11px;font-size:12.5px;cursor:pointer;
+  }
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:#06101f;border-color:var(--accent);font-weight:600}
+  .opt{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:10px}
+  /* results */
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .toolbar input[type=search]{
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+    padding:8px 11px;font-size:13px;flex:1;min-width:160px
+  }
+  .count{color:var(--muted);font-size:12.5px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+  th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.row{cursor:pointer}
+  tr.row:hover{background:var(--panel2)}
+  .rank{color:var(--faint);font-variant-numeric:tabular-nums;width:34px}
+  .cname{font-weight:550}
+  .scorecell{position:relative;min-width:150px}
+  .scorebar{position:absolute;left:10px;top:50%;transform:translateY(-50%);height:18px;border-radius:4px;background:linear-gradient(90deg,var(--p1),var(--p2));opacity:.22;z-index:0}
+  .scorenum{position:relative;z-index:1;font-weight:650;font-variant-numeric:tabular-nums}
+  .pill-mini{display:inline-flex;gap:3px;align-items:center}
+  .seg{height:7px;border-radius:2px;width:26px;display:inline-block;background:var(--line)}
+  .cov{font-size:11px;color:var(--faint)}
+  .cov.low{color:var(--warn)}
+  /* detail */
+  .detailrow td{background:var(--panel2);padding:0}
+  .detail{padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .pcard h4{margin:0 0 8px;font-size:12.5px;display:flex;align-items:center;gap:7px}
+  .pcard .pscore{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .irow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:12px;padding:3px 0;color:var(--muted)}
+  .irow .iname{color:var(--ink)}
+  .irow .raw{font-variant-numeric:tabular-nums;color:var(--muted)}
+  .nbar{height:6px;border-radius:3px;background:var(--line);position:relative;width:64px;overflow:hidden}
+  .nbar > span{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+  .miss{color:var(--faint);font-style:italic}
+  .foresight-badge{font-size:11px;color:var(--p1);border:1px solid rgba(110,168,254,.4);border-radius:20px;padding:1px 7px}
+  footer{margin-top:34px;color:var(--faint);font-size:12px;line-height:1.7}
+  footer .cav{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:14px;color:var(--muted)}
+  footer .cav b{color:var(--ink)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Four-Pillar Foresight Index</h1>
+    <div class="sub">A re-weightable explorer of national <strong>forward-looking-ness</strong>, climate readiness, age-readiness, and investment in the future — for 64 countries. Drag the weights; the ranking is yours to argue with.</div>
+  </header>
+
+  <div class="banner">
+    <b>This is a conversation tool, not a verdict.</b> The value is in the <em>trajectory and the trade-offs</em>, not a single authoritative score. Move the sliders, toggle contested indicators, and watch how fragile any ranking is. Missing data is never imputed — it is shown as missing.
+  </div>
+
+  <div class="layout">
+    <!-- CONTROLS -->
+    <aside class="panel" id="controls">
+      <h2>Weights &amp; indicators</h2>
+      <div id="pillars"></div>
+
+      <div class="opt">
+        <label><input type="checkbox" id="winsor" checked /> Winsorise outliers at 5th/95th pct</label>
+      </div>
+      <div class="opt">
+        <label><input type="checkbox" id="hideSparse" /> Hide structurally-incomplete rows (Taiwan, Hong Kong)</label>
+      </div>
+
+      <div class="btnrow">
+        <button class="primary" id="resetBtn">Reset to equal weights</button>
+      </div>
+      <div class="btnrow">
+        <button data-preset="foresight">Foresight focus</button>
+        <button data-preset="climate">Climate focus</button>
+        <button data-preset="ageing">Ageing focus</button>
+        <button data-preset="children">Children focus</button>
+      </div>
+
+      <div class="legend">
+        <span><span class="dot" style="background:var(--p1)"></span>Forward-looking</span>
+        <span><span class="dot" style="background:var(--p2)"></span>Climate</span>
+        <span><span class="dot" style="background:var(--p3)"></span>Ageing</span>
+        <span><span class="dot" style="background:var(--p4)"></span>Children</span>
+      </div>
+    </aside>
+
+    <!-- RESULTS -->
+    <main class="panel">
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="Filter countries…" />
+        <span class="count" id="count"></span>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th class="rank">#</th>
+              <th data-sort="name">Country</th>
+              <th class="num" data-sort="score">Composite ▾</th>
+              <th>Pillars</th>
+              <th class="num" data-sort="cov">Coverage</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="cov" style="margin-top:10px">Click any row to expand the per-indicator breakdown. Greyed pillars fall below 50% indicator coverage and are excluded from that country's composite (weights are renormalised over the pillars it does have).</div>
+    </main>
+  </div>
+
+  <footer>
+    <div class="cav">
+      <b>Honest caveats baked in.</b> CO₂ per capita and 65+ share are <b>context indicators</b> (off by default) — lower CO₂ is not a virtue (it penalises cold, industrial, and petro economies), and an older population is demographic <em>pressure</em>, not readiness. Government debt direction is genuinely contested (Japan ≈235% and Singapore ≈175% carry high debt for structural reasons), so it is a toggle. The <b>Mercer pension index</b> covers only 48 systems; <b>PISA</b> has many non-participants (India, most Gulf states, China at national level); these are marked missing, never imputed. Figures are point-in-time values transcribed from <code>index_dataset.md</code> (World Bank, IMF, UN/WHO, OECD, ND-GAIN, OWID/Ember, Mercer/CFA) — vintages vary by series.
+    </div>
+    <div style="margin-top:10px">Built from <code>forward_looking_index</code> &amp; <code>index_dataset.md</code>. Single file, no build step, no tracking.</div>
+  </footer>
+</div>
+
+<script>
+//=================== DATA ===================
+// Field order per country:
+// [rnd, govEff, debt, foresight, ndgain, renew, co2, mercer, age65, educ, pisa, u5mr, hci]
+const FIELDS = ["rnd","govEff","debt","foresight","ndgain","renew","co2","mercer","age65","educ","pisa","u5mr","hci"];
+const RAW = {
+"Norway":[1.94,1.80,42.7,null,75.5,99,7.86,75.4,19.1,3.97,474.3,2.4,0.77],
+"Sweden":[3.42,1.60,33.7,null,69.8,71,3.43,74.3,20.8,7.57,487.7,2.5,0.80],
+"Finland":[2.99,1.74,86.4,2,73.3,56,5.73,75.9,23.5,6.54,495.0,2.3,0.80],
+"Denmark":[2.81,2.02,26.6,null,70.9,91,4.56,81.6,20.8,5.30,490.7,3.4,0.76],
+"Iceland":[2.81,1.56,52.9,null,68.6,100,8.79,83.4,17.1,7.14,447.3,2.6,0.75],
+"Germany":[3.14,1.19,65.4,null,69.0,59,7.06,67.3,23.7,4.54,482.3,3.7,0.75],
+"Netherlands":[2.31,1.63,43.3,null,65.9,51,7.09,84.8,20.7,5.05,480.0,4.0,0.79],
+"Switzerland":[3.36,2.13,36.9,null,72.0,65,3.87,71.5,20.3,4.89,498.0,3.9,0.76],
+"Austria":[3.26,1.33,82.9,null,69.0,84,6.65,74.1,21.2,4.77,491.3,3.1,0.75],
+"Belgium":[3.43,1.04,106.4,null,62.6,39,7.18,68.6,20.2,6.36,494.3,3.6,0.76],
+"France":[2.22,1.14,116.3,null,67.2,26,4.25,68.0,22.0,5.43,478.3,4.3,0.76],
+"United Kingdom":[2.91,1.16,103.9,1,69.7,52,4.42,71.6,19.3,4.96,486.3,4.5,0.78],
+"Ireland":[1.13,1.59,36.7,null,64.2,48,6.50,67.0,15.8,3.01,504.0,3.8,0.79],
+"Italy":[1.45,0.61,137.3,null,59.8,49,5.19,56.3,23.6,4.22,476.7,2.8,0.73],
+"Spain":[1.43,0.75,100.6,null,61.0,56,4.68,63.3,20.9,4.32,477.3,3.1,0.73],
+"Portugal":[1.73,0.99,91.8,null,62.8,81,3.58,67.0,22.3,4.78,477.7,3.2,0.77],
+"Poland":[1.44,0.42,60.7,null,61.5,31,7.63,56.8,19.8,4.67,495.3,4.4,0.75],
+"Czechia":[2.00,1.11,44.2,null,64.7,17,8.52,null,20.5,4.80,486.0,2.6,0.75],
+"Greece":[1.46,0.15,142.2,null,59.9,50,4.69,null,23.6,4.08,436.3,3.7,0.69],
+"Japan":[3.30,1.63,234.9,null,65.8,23,7.54,56.3,29.5,3.24,533.0,2.4,0.80],
+"South Korea":[4.93,1.40,54.5,null,68.5,10,11.04,52.2,19.3,4.87,523.3,2.8,0.80],
+"Singapore":[2.16,2.32,174.9,2,70.6,5,9.38,78.7,14.3,2.19,559.7,2.1,0.88],
+"China":[2.43,0.68,96.3,null,58.7,34,9.24,56.5,14.4,4.02,null,6.2,0.65],
+"United States":[3.46,1.22,120.5,null,66.8,24,13.83,60.4,18.5,5.43,489.3,6.5,0.70],
+"Canada":[1.55,1.52,112.5,null,68.2,64,14.91,68.4,21.0,4.14,506.3,5.1,0.80],
+"Australia":[1.83,1.59,50.9,null,68.9,35,14.21,76.7,17.0,5.21,497.3,3.7,0.77],
+"New Zealand":[1.45,1.53,55.3,null,69.3,85,7.22,68.3,16.9,5.23,494.7,4.7,0.78],
+"Saudi Arabia":[0.46,0.80,34.8,null,58.2,2,17.15,59.5,4.4,5.11,387.3,6.2,0.58],
+"UAE":[1.50,1.60,32.8,1,60.2,9,20.22,61.8,2.2,3.89,426.7,5.0,0.67],
+"Qatar":[0.68,1.20,40.5,null,59.6,0.24,43.55,null,1.5,3.23,414.0,6.0,0.64],
+"Kuwait":[0.08,null,7.4,null,55.4,null,null,null,3.6,5.03,null,8.8,0.56],
+"Bahrain":[0.10,0.70,141.4,null,54.6,null,null,null,4.3,1.99,null,8.6,0.65],
+"Oman":[0.28,null,35.4,null,54.2,null,null,null,4.0,4.20,null,10.4,0.61],
+"Israel":[5.56,1.15,69.1,null,61.7,11,4.13,74.0,12.3,6.46,465.7,3.4,0.73],
+"Turkey":[1.40,-0.25,26.7,null,55.3,43,5.13,46.3,9.6,2.61,461.7,12.8,0.65],
+"Iran":[0.79,-1.02,39.9,null,49.6,5,9.10,null,7.0,2.93,null,11.8,0.59],
+"India":[0.65,0.48,50.4,null,45.5,20,2.07,44.0,6.8,4.12,null,27.7,0.49],
+"Indonesia":[0.28,0.58,41.0,null,48.4,18,2.41,50.2,8.0,1.28,369.3,20.6,0.54],
+"Brazil":[1.15,-0.55,92.0,null,49.1,87,2.20,55.8,10.9,5.50,397.3,14.4,0.55],
+"Mexico":[0.27,-0.20,60.7,null,48.7,21,3.52,54.7,8.2,4.25,406.7,12.5,0.61],
+"Argentina":[0.52,-0.38,73.1,null,49.6,34,3.93,49.7,12.8,4.81,395.0,9.6,0.60],
+"Chile":[0.33,0.72,43.0,null,59.9,70,4.45,74.9,13.6,5.00,434.7,7.2,0.65],
+"Colombia":[0.29,-0.08,59.7,null,48.4,null,null,58.6,11.2,null,401.7,12.0,0.61],
+"Peru":[0.16,null,33.7,null,49.0,null,null,null,8.0,4.24,402.3,15.8,0.61],
+"South Africa":[0.60,-0.26,79.6,null,48.1,13,6.56,52.0,7.5,6.15,null,34.7,0.43],
+"Nigeria":[0.28,-0.85,52.5,null,38.6,23,0.58,null,3.4,0.35,null,104.9,0.36],
+"Kenya":[0.41,-0.30,68.3,null,40.3,92,0.38,null,3.4,3.96,null,39.9,0.55],
+"Egypt":[1.02,-0.24,86.6,null,47.0,11,2.31,null,5.6,null,null,17.5,0.49],
+"Morocco":[0.66,null,68.9,null,53.1,null,null,null,8.4,6.02,356.3,16.6,0.50],
+"Vietnam":[null,0.13,33.6,null,48.1,42,3.69,53.5,8.3,2.89,467.7,20.0,0.69],
+"Thailand":[1.21,0.17,64.5,null,52.7,15,3.94,50.0,15.1,2.52,394.0,9.2,0.61],
+"Malaysia":[0.95,0.88,70.1,null,56.9,20,8.30,60.2,8.4,3.63,424.7,8.1,0.61],
+"Philippines":[0.32,0.15,58.1,null,45.6,22,1.41,45.8,5.6,3.62,352.7,26.9,0.52],
+"Bangladesh":[null,-0.70,40.3,null,35.5,2,0.71,null,7.8,1.78,null,30.6,0.46],
+"Pakistan":[0.16,-0.58,83.6,null,39.2,33,0.91,null,4.9,1.87,null,58.5,0.41],
+"Russia":[0.94,-0.71,21.4,null,58.4,17,14.45,null,17.8,4.05,null,4.5,0.68],
+"Ukraine":[0.33,-0.36,110.0,null,52.4,21,3.17,null,19.9,5.93,439.7,8.1,0.63],
+"Kazakhstan":[0.12,null,25.4,null,59.6,null,null,null,9.6,4.46,411.3,9.6,0.63],
+"Ethiopia":[0.27,-0.77,41.8,null,38.5,100,0.14,null,3.4,3.74,null,46.5,0.38],
+"Ghana":[0.38,-0.09,66.4,null,45.0,39,0.74,null,4.4,2.91,null,37.1,0.45],
+"Rwanda":[0.76,0.39,77.6,null,43.3,57,0.12,null,3.1,4.92,null,40.0,0.38],
+"Bolivia":[0.16,-0.64,92.4,null,41.7,null,null,null,7.0,7.58,null,23.1,null],
+"Sri Lanka":[0.12,null,null,null,45.5,null,null,null,12.4,1.83,null,6.1,0.60],
+"Taiwan":[null,null,24.0,null,null,null,null,null,18.8,null,533.0,null,null],
+"Hong Kong":[1.07,null,11.8,null,null,null,null,null,21.9,3.80,520.0,null,0.81]
+};
+
+const PILLARS = {
+  p1:{name:"Forward-looking-ness", color:"var(--p1)"},
+  p2:{name:"Climate readiness",    color:"var(--p2)"},
+  p3:{name:"Age-readiness",        color:"var(--p3)"},
+  p4:{name:"Investment in future", color:"var(--p4)"},
+};
+
+// dir: +1 higher=better, -1 lower=better. ctx: contested/context indicator.
+const INDICATORS = [
+  {id:"rnd",      pillar:"p1", label:"R&D (% GDP)",          dir:+1, on:true,  unit:"%"},
+  {id:"govEff",   pillar:"p1", label:"Govt effectiveness",   dir:+1, on:true,  unit:""},
+  {id:"debt",     pillar:"p1", label:"Govt debt (% GDP)",    dir:-1, on:true,  ctx:true, unit:"%"},
+  {id:"foresight",pillar:"p1", label:"Foresight body (0–2)", dir:+1, on:false, ctx:true, unit:""},
+  {id:"ndgain",   pillar:"p2", label:"ND-GAIN (0–100)",      dir:+1, on:true,  unit:""},
+  {id:"renew",    pillar:"p2", label:"Renewables (% elec)",  dir:+1, on:true,  unit:"%"},
+  {id:"co2",      pillar:"p2", label:"CO₂ per capita (t)",   dir:-1, on:false, ctx:true, unit:"t"},
+  {id:"mercer",   pillar:"p3", label:"Mercer pension (0–100)",dir:+1,on:true,  unit:""},
+  {id:"age65",    pillar:"p3", label:"65+ share (%)",        dir:+1, on:false, ctx:true, unit:"%"},
+  {id:"educ",     pillar:"p4", label:"Education (% GDP)",    dir:+1, on:true,  unit:"%"},
+  {id:"pisa",     pillar:"p4", label:"PISA mean",            dir:+1, on:true,  unit:""},
+  {id:"u5mr",     pillar:"p4", label:"Under-5 mortality",    dir:-1, on:true,  unit:"/1k"},
+  {id:"hci",      pillar:"p4", label:"Human Capital Index",  dir:+1, on:true,  unit:""},
+];
+const IND = Object.fromEntries(INDICATORS.map(i=>[i.id,i]));
+
+// Build country objects
+const COUNTRIES = Object.entries(RAW).map(([name,arr])=>{
+  const v={}; FIELDS.forEach((f,i)=>v[f]=arr[i]);
+  return {name, v};
+});
+
+//=================== STATE ===================
+const state = {
+  weights:{p1:50,p2:50,p3:50,p4:50},
+  indOn:Object.fromEntries(INDICATORS.map(i=>[i.id,i.on])),
+  winsor:true, hideSparse:false,
+  sort:"score", dir:-1, query:"", open:null,
+};
+
+//=================== NORMALISATION ===================
+function quantile(sorted,q){
+  const pos=(sorted.length-1)*q, base=Math.floor(pos), rest=pos-base;
+  return sorted[base+1]!==undefined ? sorted[base]+rest*(sorted[base+1]-sorted[base]) : sorted[base];
+}
+// Precompute normalised score (0-100, oriented) per indicator across all countries
+function computeNorms(){
+  const norms={}; // id -> {country -> 0..100}
+  INDICATORS.forEach(ind=>{
+    const vals=COUNTRIES.map(c=>c.v[ind.id]).filter(x=>x!==null&&x!==undefined);
+    if(!vals.length){norms[ind.id]={};return;}
+    let lo, hi;
+    if(state.winsor && vals.length>4){
+      const s=[...vals].sort((a,b)=>a-b);
+      lo=quantile(s,0.05); hi=quantile(s,0.95);
+    } else { lo=Math.min(...vals); hi=Math.max(...vals); }
+    const span=hi-lo||1;
+    const map={};
+    COUNTRIES.forEach(c=>{
+      let x=c.v[ind.id];
+      if(x===null||x===undefined){map[c.name]=null;return;}
+      x=Math.max(lo,Math.min(hi,x));               // winsorise clamp
+      let n=(x-lo)/span*100;                        // min-max 0-100
+      if(ind.dir<0) n=100-n;                        // orient
+      map[c.name]=n;
+    });
+    norms[ind.id]=map;
+  });
+  return norms;
+}
+
+function pillarIndicators(p){ return INDICATORS.filter(i=>i.pillar===p && state.indOn[i.id]); }
+
+function scoreCountry(c,norms){
+  const pillarScores={}; const pillarCov={};
+  for(const p of Object.keys(PILLARS)){
+    const inds=pillarIndicators(p);
+    if(!inds.length){pillarScores[p]=null;pillarCov[p]=null;continue;}
+    const present=inds.filter(i=>norms[i.id][c.name]!==null&&norms[i.id][c.name]!==undefined);
+    pillarCov[p]=present.length/inds.length;
+    if(pillarCov[p]<0.5 || !present.length){pillarScores[p]=null;continue;} // don't impute
+    pillarScores[p]=present.reduce((s,i)=>s+norms[i.id][c.name],0)/present.length;
+  }
+  // composite: weighted mean over pillars that have a score
+  let wsum=0,acc=0,covPillars=0,totPillars=0;
+  for(const p of Object.keys(PILLARS)){
+    const w=state.weights[p]/100;
+    if(w<=0) continue;
+    totPillars++;
+    if(pillarScores[p]===null) continue;
+    covPillars++;
+    acc+=pillarScores[p]*w; wsum+=w;
+  }
+  const score = wsum>0 ? acc/wsum : null;
+  // coverage = fraction of active indicators present overall
+  const activeAll=INDICATORS.filter(i=>state.indOn[i.id]&&state.weights[i.pillar]>0);
+  const presentAll=activeAll.filter(i=>norms[i.id][c.name]!==null&&norms[i.id][c.name]!==undefined);
+  const cov=activeAll.length?presentAll.length/activeAll.length:0;
+  return {pillarScores,pillarCov,score,cov};
+}
+
+//=================== RENDER ===================
+function fmt(x,d=1){return x===null||x===undefined?"—":(+x).toFixed(d);}
+
+function render(){
+  const norms=computeNorms();
+  let data=COUNTRIES.map(c=>({c,...scoreCountry(c,norms)}));
+  if(state.hideSparse) data=data.filter(d=>d.c.name!=="Taiwan"&&d.c.name!=="Hong Kong");
+  if(state.query){
+    const q=state.query.toLowerCase();
+    data=data.filter(d=>d.c.name.toLowerCase().includes(q));
+  }
+  // sort
+  data.sort((a,b)=>{
+    let av,bv;
+    if(state.sort==="name"){av=a.c.name;bv=b.c.name;return state.dir*av.localeCompare(bv);}
+    if(state.sort==="cov"){av=a.cov;bv=b.cov;}
+    else {av=a.score;bv=b.score;}
+    if(av===null)return 1; if(bv===null)return -1;
+    return state.dir*(av-bv);
+  });
+
+  const rows=document.getElementById("rows");
+  rows.innerHTML="";
+  const maxScore=Math.max(...data.map(d=>d.score||0),1);
+  data.forEach((d,i)=>{
+    const tr=document.createElement("tr");
+    tr.className="row";
+    const segs=Object.keys(PILLARS).map(p=>{
+      const s=d.pillarScores[p];
+      const h=s===null?6:Math.max(6,Math.round(s/100*16)+4);
+      const col=s===null?"var(--line)":PILLARS[p].color;
+      const op=s===null?.4:1;
+      return `<span class="seg" title="${PILLARS[p].name}: ${s===null?'no data':fmt(s)}" style="height:${h}px;background:${col};opacity:${op}"></span>`;
+    }).join("");
+    const bw=d.score===null?0:(d.score/maxScore*100);
+    tr.innerHTML=`
+      <td class="rank">${i+1}</td>
+      <td class="cname">${d.c.name}</td>
+      <td class="num scorecell">
+        <span class="scorebar" style="width:${bw*0.9}%"></span>
+        <span class="scorenum">${d.score===null?"—":d.score.toFixed(1)}</span>
+      </td>
+      <td><span class="pill-mini" style="align-items:flex-end">${segs}</span></td>
+      <td class="num"><span class="cov ${d.cov<0.6?'low':''}">${Math.round(d.cov*100)}%</span></td>`;
+    tr.onclick=()=>{state.open=state.open===d.c.name?null:d.c.name;render();};
+    rows.appendChild(tr);
+
+    if(state.open===d.c.name){
+      const dr=document.createElement("tr"); dr.className="detailrow";
+      const td=document.createElement("td"); td.colSpan=5;
+      td.innerHTML=detailHTML(d,norms);
+      dr.appendChild(td); rows.appendChild(dr);
+    }
+  });
+  document.getElementById("count").textContent=`${data.length} countries • composite is a weighted, coverage-renormalised mean of active pillars`;
+}
+
+function detailHTML(d,norms){
+  const c=d.c;
+  let cards="";
+  for(const p of Object.keys(PILLARS)){
+    const inds=INDICATORS.filter(i=>i.pillar===p);
+    const irows=inds.map(ind=>{
+      const raw=c.v[ind.id];
+      const n=norms[ind.id][c.name];
+      const active=state.indOn[ind.id];
+      const nm=n===null||n===undefined;
+      let rawTxt;
+      if(ind.id==="foresight"&&raw!=null) rawTxt=`<span class="foresight-badge">level ${raw}</span>`;
+      else rawTxt = raw===null||raw===undefined?`<span class="miss">missing</span>`:`${fmt(raw, ind.id==='hci'?2:1)}${ind.unit||""}`;
+      const bar = nm?`<span class="miss">—</span>`:`<span class="nbar"><span style="width:${n}%;background:${PILLARS[p].color}"></span></span>`;
+      return `<div class="irow" style="opacity:${active?1:.45}">
+        <span class="iname">${ind.label} ${ind.ctx?'<span class="tag ctx">ctx</span>':''}${!active?'<span class="tag">off</span>':''}</span>
+        <span class="raw">${rawTxt}</span>
+        ${bar}
+      </div>`;
+    }).join("");
+    const ps=d.pillarScores[p];
+    const covPct = d.pillarCov[p]===null?"":` · ${Math.round(d.pillarCov[p]*100)}% cov`;
+    cards+=`<div class="pcard">
+      <h4><span class="dot" style="background:${PILLARS[p].color}"></span>${PILLARS[p].name}
+        <span class="pscore">${ps===null?'excluded'+covPct:fmt(ps)+covPct}</span></h4>
+      ${irows}
+    </div>`;
+  }
+  return `<div class="detail">${cards}</div>`;
+}
+
+//=================== CONTROLS UI ===================
+function buildControls(){
+  const wrap=document.getElementById("pillars"); wrap.innerHTML="";
+  for(const p of Object.keys(PILLARS)){
+    const div=document.createElement("div");
+    div.className="pillar "+p;
+    const inds=INDICATORS.filter(i=>i.pillar===p);
+    div.innerHTML=`
+      <div class="pillar-head">
+        <span class="pillar-name"><span class="dot" style="background:${PILLARS[p].color}"></span>${PILLARS[p].name}</span>
+        <span class="wval" id="wv-${p}">${state.weights[p]}</span>
+      </div>
+      <input type="range" min="0" max="100" step="5" value="${state.weights[p]}" id="w-${p}">
+      <ul class="inds">${inds.map(i=>`
+        <li class="ind"><label>
+          <input type="checkbox" data-ind="${i.id}" ${state.indOn[i.id]?"checked":""}/>
+          ${i.label} ${i.dir<0?'<span class="tag">↓ inverted</span>':''} ${i.ctx?'<span class="tag ctx">context</span>':''}
+        </label></li>`).join("")}</ul>`;
+    wrap.appendChild(div);
+    div.querySelector(`#w-${p}`).addEventListener("input",e=>{
+      state.weights[p]=+e.target.value;
+      document.getElementById(`wv-${p}`).textContent=e.target.value;
+      render();
+    });
+  }
+  wrap.querySelectorAll("input[data-ind]").forEach(cb=>{
+    cb.addEventListener("change",e=>{state.indOn[e.target.dataset.ind]=e.target.checked;render();});
+  });
+}
+
+function applyPreset(name){
+  const presets={
+    foresight:{p1:100,p2:35,p3:50,p4:50},
+    climate:{p1:35,p2:100,p3:25,p4:35},
+    ageing:{p1:50,p2:25,p3:100,p4:40},
+    children:{p1:40,p2:30,p3:35,p4:100},
+  };
+  state.weights={...presets[name]};
+  syncWeightUI(); render();
+}
+function syncWeightUI(){
+  for(const p of Object.keys(PILLARS)){
+    document.getElementById(`w-${p}`).value=state.weights[p];
+    document.getElementById(`wv-${p}`).textContent=state.weights[p];
+  }
+}
+
+//=================== WIRING ===================
+document.getElementById("resetBtn").onclick=()=>{
+  state.weights={p1:50,p2:50,p3:50,p4:50}; syncWeightUI(); render();
+};
+document.querySelectorAll("button[data-preset]").forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
+document.getElementById("winsor").onchange=e=>{state.winsor=e.target.checked;render();};
+document.getElementById("hideSparse").onchange=e=>{state.hideSparse=e.target.checked;render();};
+document.getElementById("search").addEventListener("input",e=>{state.query=e.target.value;render();});
+document.querySelectorAll("th[data-sort]").forEach(th=>{
+  th.onclick=()=>{
+    const s=th.dataset.sort;
+    if(state.sort===s) state.dir*=-1;
+    else {state.sort=s; state.dir=(s==="name")?1:-1;}
+    document.querySelectorAll("th[data-sort]").forEach(h=>h.textContent=h.textContent.replace(/[ ▾▴]/g,""));
+    th.textContent=th.textContent+(state.dir<0?" ▾":" ▴");
+    render();
+  };
+});
+
+buildControls();
+render();
+</script>
+</body>
+</html>
