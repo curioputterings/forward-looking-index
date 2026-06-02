@@ -1,5 +1,7 @@
 # Four-Pillar Foresight Index — Interactive Explorer
 
+**▶ Live demo: https://curioputterings.github.io/forward-looking-index/**
+
 An interactive, re-weightable dashboard for comparing 64 countries across four foresight pillars:
 
 1. **Forward-looking-ness** — R&D, government effectiveness, government debt, foresight institutions
@@ -8,6 +10,8 @@ An interactive, re-weightable dashboard for comparing 64 countries across four f
 4. **Investment in the future** — education spend, PISA, under-5 mortality, Human Capital Index
 
 ## Run it
+
+The page is hosted at **https://curioputterings.github.io/forward-looking-index/** — or run it locally.
 
 It's a single, dependency-free file. Just open it:
 
@@ -37,3 +41,11 @@ The conceptual framing lives in `forward_looking_index`.
 - Government debt direction is genuinely contested (high debt can be structural, e.g. Japan, Singapore).
 - The Mercer pension index covers only 48 systems; PISA has many non-participants. These gaps are explicit.
 - Treat any single ranking as fragile — change the weights and watch it move.
+
+## Support
+
+If you find this useful, you can support the work:
+
+<a href="https://www.buymeacoffee.com/curioputterings"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-curioputterings-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee — curioputterings" /></a>
+
+☕ **https://www.buymeacoffee.com/curioputterings**
