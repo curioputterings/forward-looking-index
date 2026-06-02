@@ -123,7 +123,7 @@
         <label><input type="checkbox" id="winsor" checked /> Winsorise outliers at 5th/95th pct</label>
       </div>
       <div class="opt">
-        <label><input type="checkbox" id="hideSparse" /> Hide structurally-incomplete rows (Taiwan, Hong Kong)</label>
+        <label><input type="checkbox" id="showInsufficient" /> Show unscored countries (insufficient data)</label>
       </div>
 
       <div class="btnrow">
@@ -284,7 +284,7 @@ const COUNTRIES = Object.entries(RAW).map(([name,arr])=>{
 const state = {
   weights:{p1:50,p2:50,p3:50,p4:50},
   indOn:Object.fromEntries(INDICATORS.map(i=>[i.id,i.on])),
-  winsor:true, hideSparse:false,
+  winsor:true, showInsufficient:false,
   sort:"score", dir:-1, query:"", open:null,
 };
 
@@ -355,7 +355,9 @@ function fmt(x,d=1){return x===null||x===undefined?"—":(+x).toFixed(d);}
 function render(){
   const norms=computeNorms();
   let data=COUNTRIES.map(c=>({c,...scoreCountry(c,norms)}));
-  if(state.hideSparse) data=data.filter(d=>d.c.name!=="Taiwan"&&d.c.name!=="Hong Kong");
+  // Drop countries that cannot be scored at all (no pillar clears the coverage floor).
+  const dropped=data.filter(d=>d.score===null).map(d=>d.c.name);
+  if(!state.showInsufficient) data=data.filter(d=>d.score!==null);
   if(state.query){
     const q=state.query.toLowerCase();
     data=data.filter(d=>d.c.name.toLowerCase().includes(q));
@@ -403,7 +405,9 @@ function render(){
       dr.appendChild(td); rows.appendChild(dr);
     }
   });
-  document.getElementById("count").textContent=`${data.length} countries • composite is a weighted, coverage-renormalised mean of active pillars`;
+  const dropNote = (!state.showInsufficient && dropped.length)
+    ? ` • ${dropped.length} dropped for insufficient data (${dropped.join(", ")})` : "";
+  document.getElementById("count").textContent=`${data.length} countries • weighted, coverage-renormalised mean of active pillars${dropNote}`;
 }
 
 function detailHTML(d,norms){
@@ -490,7 +494,7 @@ document.getElementById("resetBtn").onclick=()=>{
 };
 document.querySelectorAll("button[data-preset]").forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
 document.getElementById("winsor").onchange=e=>{state.winsor=e.target.checked;render();};
-document.getElementById("hideSparse").onchange=e=>{state.hideSparse=e.target.checked;render();};
+document.getElementById("showInsufficient").onchange=e=>{state.showInsufficient=e.target.checked;render();};
 document.getElementById("search").addEventListener("input",e=>{state.query=e.target.value;render();});
 document.querySelectorAll("th[data-sort]").forEach(th=>{
   th.onclick=()=>{
